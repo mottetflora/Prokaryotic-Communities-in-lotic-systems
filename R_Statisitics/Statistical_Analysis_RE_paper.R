@@ -8,13 +8,12 @@
 
 #########################
 ####### Load data #######
-#########################
 ## From Load_Data.R Script
-load("/Users/floramottet/Documents/Pro/Bio-info/Data/All_Data_Official.RData")
+load("/Users/floramottet/Documents/Pro/Bio-info/Data/Filtration_OTUs_Rares_0_01/All_Data_0_01.RData")
+###########
 
 ########################
 ####### Packages #######
-########################
 library(Hmisc) # version 5.2-6
 library(FactoMineR) # version 2.16
 library(factoextra) # version 2.1.0
@@ -35,11 +34,10 @@ library(glmmTMB) # version 1.1.14
 library(emmeans) # version 2.0.4
 library(DESeq2) # version 1.52.0
 library(pheatmap) # version 1.0.13
-
+###########
 
 ##########################
 ###### Color Palets ######
-##########################
 colors_typo <- c("Connected" = "#009E73", "Partially connected" = "#F0E442", "Occasionally connected" =  "#D55E00", "Disconnected" = "#000000")
 
 color_typo_season <- c("S2_co" = "#A1D99B","S3_co" = "#74C476", "S4_co" = "#009E73", "S5_co" = "#00441B",
@@ -61,6 +59,8 @@ colors_sample <- c("GAB_S2" = "#009E73", "GAB_S3" = "#009E73", "GAB_S4" = "#009E
                    "PLA_S2" = "#D55E00", "PLA_S3" = "#D55E00", "PLA_S4" = "#D55E00", "PLA_S5" = "#D55E00", 
                    "BRE_S2" = "#000000", "BRE_S3" = "#000000", "BRE_S4" = "#000000", "BRE_S5" = "#000000",
                    "SAU_S2" = "#000000", "SAU_S3" = "#000000", "SAU_S4" = "#000000", "SAU_S5" = "#000000")
+
+###########
 
 ##################################################
 ############### Taxonomic Analyses ###############
@@ -356,7 +356,7 @@ partition <- function(nvar, gofs, perc = TRUE, parallel = TRUE,
 ## Select only informative data
 tab_var_env_temp <- Metadata_used_agreg[,c(1:10, 13:16, 18:19, 21)]
 # NA Filtration
-tab_var_env_sans_NA <- na.omit(tab_var_env_temp) # 7 sites lost (S3_MAT_B, S4_PLA_A, S4_PLAC, S4_PON_A, S4_PON_B, S4_SAU_C, S5_SAU_C)
+tab_var_env_sans_NA <- na.omit(tab_var_env_temp) # 7 sites lost (S3_MAT_B, S4_PLA_A, S4_PLA_C, S4_PON_A, S4_PON_B, S4_SAU_C, S5_SAU_C)
 Site_Saison_Sans_NA <- tab_var_env_sans_NA$Site_saison
 rownames(tab_var_env_sans_NA) <- tab_var_env_sans_NA$Site_saison
 tab_var_env <- tab_var_env_sans_NA[,]
@@ -364,11 +364,11 @@ rownames(tab_var_env) <- Site_Saison_Sans_NA
 tab_var_env$Typologie <- factor(tab_var_env$Typologie, 
                                 levels = c("Connected", "Partially connected", "Occasionally connected", "Disconnected"))
 Metadata_used_agreg_pca <- tab_var_env
-colnames(Metadata_used_agreg_pca) <- c("Site_season", "DO", "T", "EC", "pH", "NH4", "PO4", "NO3", "Pbiodispo", "Clay", "Chlî", "DOC", "OM", "Connectivity", "Campaign", "Site", "Lone")
+colnames(Metadata_used_agreg_pca) <- c("Site_season", "DO", "T", "EC", "pH", "NH4", "PO4", "NO3", "Pbiodispo", "Clay", "Chla", "DOC", "OM", "Connectivity", "Campaign", "Month_typo", "Lone")
 # Transforming asymetric variables to reduce extremes values influences
-Metadata_used_agreg_pca[, c("Chlî", "DOC", "EC", "OM",
+Metadata_used_agreg_pca[, c("Chla", "DOC", "EC", "OM",
                  "NH4", "NO3", "Pbiodispo", "PO4")] <- 
-  lapply(Metadata_used_agreg_pca[, c("Chlî", "DOC", "EC", "OM",
+  lapply(Metadata_used_agreg_pca[, c("Chla", "DOC", "EC", "OM",
                           "NH4", "NO3", "Pbiodispo", "PO4")], f)
 res_pca_all <- PCA(Metadata_used_agreg_pca[, c(2:13)], scale.unit = TRUE, graph = FALSE)
 
@@ -444,7 +444,7 @@ print(perma_typo_com_moy)
 #### H3: Hydrological connectivity promotes anaerobic taxa ####
 ## Specific richness
 Lone_site <- Metadata$Site
-richesse_spe_site <- matrix(NA, nrow = 291, ncol = 1000)
+richesse_spe_site <- matrix(NA, nrow = 290, ncol = 1000)
 rownames(richesse_spe_site) <- Metadata$Site_saison
 richesse_moyenne_site <- matrix(NA, nrow = 25, ncol = 1000)
 rownames(richesse_moyenne_site) <- unique(Metadata$Site)
@@ -459,10 +459,12 @@ for(i in 1:1000){
   richesse_moyenne_site[, i] <- tapply(richesse_spe_site[, i], Lone_site, mean)
   richesse_sd_site[, i] <- tapply(richesse_spe_site[, i], Lone_site, sd)
 }
+
 table_richesse_moy_site <- data.frame(
   Richesse_moyenne = apply(richesse_moyenne_site, 1, mean, na.rm = TRUE),
   SD = apply(richesse_sd_site, 1, sd, na.rm = TRUE)
 )
+
 table_richesse_moy_site$Site <- rownames(table_richesse_moy_site)
 table_richesse_moy_site$Site <- factor(table_richesse_moy_site$Site, 
                                        levels = c("GAB-A", "GAB-B", "GAB-C", "MAT-A", "MAT-B", "MAT-C","TON-A", "TON-B", "TON-C",  
@@ -500,13 +502,13 @@ table_richesse_moy_site %>%
 
 ## Shannon and Simpson indices
 Lone_site <- Metadata$Site
-shannon_site <- matrix(NA, nrow = 291, ncol = 1000)
+shannon_site <- matrix(NA, nrow = 290, ncol = 1000)
 rownames(shannon_site) <- Metadata$Site_saison
 shannon_moy_site <- matrix(NA, nrow = 25, ncol = 1000)
 rownames(shannon_moy_site) <- unique(Metadata$Site)
 shannon_sd_site <- matrix(NA, nrow = 25, ncol = 1000)
 rownames(shannon_sd_site) <- unique(Metadata$Site)
-simpson_site <- matrix(NA, nrow = 291, ncol = 1000)
+simpson_site <- matrix(NA, nrow = 290, ncol = 1000)
 rownames(simpson_site) <- Metadata$Site_saison
 simpson_moy_site <- matrix(NA, nrow = 25, ncol = 1000)
 rownames(simpson_moy_site) <- unique(Metadata$Site)
@@ -588,7 +590,7 @@ simpson_model <- glmmTMB(Simpson_moy ~ Typo + (1 | Lone) + (1 | Site),
                          data = table_simpson_moy
 )
 simpson_model_null <- glmmTMB(Simpson_moy ~ Typo + (1 | Lone) + (1 | Site), 
-                              family = nbinom2(link = "log"),
+                              family = gaussian(link = "identity"),
                               data = table_simpson_moy
 )
 anova(simpson_model_null, simpson_model)
@@ -608,14 +610,18 @@ pct_Data_raref_per_site <- Data_raref_per_site * 100 / rowSums(Data_raref_per_si
 table(Assigned_OTU$Domaine)
 pct_archees_per_site <- pct_Data_raref_per_site[, colnames(pct_Data_raref_per_site) %in% rownames(archees)]
 pct_bact_per_site <- pct_Data_raref_per_site[, colnames(pct_Data_raref_per_site) %in% rownames(bacteries)]
+
 ## Histogram per phylum
 # Remove unassigned data at domain level (450 OTUs)
-Assigned_Domain <- Assigned_OTU[Assigned_OTU$Domaine != "Other",]
+Assigned_Domain <- Assigned_OTU
 Assigned_Domain$Domain_Phylum <- paste(Assigned_Domain$Domaine, Assigned_Domain$Phylum, sep = "_")
+
 pct_phylum_transpo_per_site <- pct_Data_raref_per_site[, colnames(pct_Data_raref_per_site) %in% rownames(Assigned_Domain)]
 pct_phylum_per_site <- rowsum(t(pct_phylum_transpo_per_site), group = Assigned_Domain$Domain_Phylum)
+
 sort(rowSums(pct_phylum_per_site)/25, decreasing = TRUE)[1:15] # Up to 1%
 phylum_ab_list_per_site <- names(sort(rowSums(pct_phylum_per_site)/25, decreasing = TRUE)[1:15])
+
 pct_phylum_ab_transpo_per_site <- pct_phylum_per_site[rownames(pct_phylum_per_site) %in% phylum_ab_list_per_site,]
 pct_phylum_other_per_site <- pct_phylum_per_site[!rownames(pct_phylum_per_site) %in% phylum_ab_list_per_site,]
 pct_phylum_ab_transpo_per_site <- rbind(pct_phylum_ab_transpo_per_site, rep(NA, ncol(pct_phylum_ab_transpo_per_site)))
@@ -738,7 +744,7 @@ formu <- as.formula(formu)
 # Associated statistics
 rda_all_seasons_p <- dbrda(formu, Metadata_db_rda)
 rda_all_seasons_p
-centroid_dist_rda <- capscale(formula = dist_centroids_all_db_rda ~ Condition(Saison) + COD_col + paf_bentho + PO4_col + chla_col + clay_pct + T + O2_mg + NH4_col, data = Metadata_db_rda) 
+centroid_dist_rda <- capscale(formula = dist_centroids_all_db_rda ~ Condition(Saison) + COD_col + paf_bentho + clay_pct + PO4_col + chla_col + O2_mg + T, data = Metadata_db_rda) 
 RsquareAdj(centroid_dist_rda) 
 anova(centroid_dist_rda, permutations = 999)
 anova.cca(centroid_dist_rda, by = "margin")
@@ -749,7 +755,7 @@ text_dbRDA1_all <- paste("dbRDA1 (",(4.4254/13.1435)*100," %)")
 text_dbRDA2_all <- paste("dbRDA2 (",(0.9561/13.1435)*100," %)")
 site_all <- as.data.frame(scores(centroid_dist_rda)[2])
 variables_all <-as.data.frame(scores(centroid_dist_rda)[4])
-rownames(variables_all) <- c("DOC", "OM", "PO4", "Chlî", "Clay", "T", "DO", "NH4")
+rownames(variables_all) <- c("DOC", "OM", "Clay", "PO4", "Chla", "DO", "T")
 site_all$Lone <- Metadata_temp_bis$Lone
 site_all$Month_Connect <- Metadata_temp_bis$Month_typo
 site_all$Typo <- Metadata_temp_bis$Typologie
@@ -812,22 +818,24 @@ ggVennDiagram(
 # Number of reads per OTUs
 rowSums(Data_raref_per_lone)
 colSums(Data_raref_per_lone)
-nb_reads_per_sample <- 7930
+nb_reads_per_sample <- 8865
 OTUs_co <- Data_raref_per_lone[colSums(Data_raref_per_lone[c(2, 3, 9),]) > 0]
 OTUs_pco <- Data_raref_per_lone[colSums(Data_raref_per_lone[c(5, 7),]) > 0] 
 OTUs_oco <- Data_raref_per_lone[colSums(Data_raref_per_lone[c(4, 6),]) > 0] 
 OTUs_dco <- Data_raref_per_lone[colSums(Data_raref_per_lone[c(1, 8),]) > 0]
-OTUs_tot <- Data_raref_per_lone[colSums(Data_raref_per_lone) > 0] # 22 433 OTUs abundances > 0
-OTUs_tot <- Data_raref_per_site_per_season[colSums(Data_raref_per_site_per_season) > 0]
+OTUs_tot <- Data_raref_per_lone[colSums(Data_raref_per_lone) > 0] # 23 242 OTUs abundances > 0
 OTUs_all_names <- Reduce(intersect, list(
   colnames(OTUs_co),
   colnames(OTUs_pco),
   colnames(OTUs_oco),
   colnames(OTUs_dco)
 ))
+
+# % of OTUs present in all connectivity types
 reads_OTUs_all_names <- rowSums(Data_raref_per_lone[, which(colnames(Data_raref_per_lone) %in% OTUs_all_names)])
 sum(reads_OTUs_all_names)
 (sum(reads_OTUs_all_names)*100) / (nb_reads_per_sample*9)
+
 # Connected (co)
 OTUs_only_co <- Reduce(setdiff, list(
   colnames(OTUs_co),
@@ -864,8 +872,6 @@ reads_OTUs_only_dco <- rowSums(Data_raref_per_lone[, which(colnames(Data_raref_p
 sum(reads_OTUs_only_dco)
 (sum(reads_OTUs_only_dco)*100) / (nb_reads_per_sample*9)
 (sum(reads_OTUs_only_dco)*100) / (nb_reads_per_sample*2)
-
-
 ###########
 
 #################################################

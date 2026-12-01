@@ -8,7 +8,6 @@
 library(dplyr)
 library(ape)
 library(vegan)
-library(dplyr)
 
 #################################
 ###### Metabarcoding files ######
